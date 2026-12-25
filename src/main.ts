@@ -73,7 +73,9 @@ let latestCover = 0;
 async function refreshCover(c: CardNames): Promise<boolean> {
   const turn = ++latestCover;
   const names = namesOf(c);
-  await ensureGlyphs(`${names.to}へ${names.from}謹賀新年`);
+  await ensureGlyphs(`${names.to}へ${names.from}謹賀新年`, () => {
+    if (turn === latestCover) void refreshAll(c);
+  });
   if (turn !== latestCover) return false;
   world?.writeCover(names);
   return true;

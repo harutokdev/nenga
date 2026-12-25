@@ -42,8 +42,16 @@ function load(file: string): Promise<void> {
   return job;
 }
 
-/** Resolves when `text` can be drawn with the brush font, or after a timeout on a bad connection. */
-export async function ensureGlyphs(text: string): Promise<void> {
+/**
+ * Resolves when `text` can be drawn with the brush font, or after a timeout on a bad connection.
+ * `late` is called if the font still arrives after that.
+ */
+export async function ensureGlyphs(text: string, late: () => void): Promise<void> {
+  let waiting = true;
+  const loaded = Promise.all(filesFor(text).map(load)).then(() => {
+    if (!waiting) late();
+  });
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, TIMEOUT_MS));
-  await Promise.race([Promise.all(filesFor(text).map(load)).then(() => undefined), timeout]);
+  await Promise.race([loaded, timeout]);
+  waiting = false;
 }

@@ -1,0 +1,620 @@
+:root {
+  --shu: #d5341a;
+  --shu-deep: #b3260f;
+  --ai: #101a4d;
+  --kin: #cf9f45;
+  --washi: #fffdf7;
+  --sumi: #221a17;
+  --sumi-soft: #6a5c54;
+  --rule: #b8a994;
+  --line: #05a146;
+  --brush: 'Yuji Syuku', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  --plain: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--sky, var(--ai));
+  color: var(--sumi);
+  font: 400 16px/1.6 var(--plain);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #2d5bd0;
+  outline-offset: 3px;
+}
+
+.brush {
+  font-family: var(--brush);
+  font-weight: 400;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#stage,
+#veil {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#stage {
+  touch-action: none;
+}
+
+#veil {
+  background: var(--ai);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+[data-mode='loading'] #veil,
+#veil.shut {
+  opacity: 1;
+}
+
+/* Only seen on a slow connection or phone. */
+.loading {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  color: #fff6e0;
+  letter-spacing: 0.08em;
+  animation: appear 0.8s 0.8s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The writing sheet: washi with the double rule that is printed on celebration paper. */
+.sheet {
+  position: fixed;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 100%;
+  padding: 20px max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background: linear-gradient(var(--kin), var(--kin)) 0 0 / 100% 4px no-repeat, linear-gradient(var(--shu), var(--shu)) 0 8px / 100% 1.5px no-repeat, var(--washi);
+  transform: translateY(calc(-1 * var(--keyboard, 0px)));
+  animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.sheet h1 {
+  margin: 0 0 6px;
+  font-size: 27px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+
+.sheet h1:focus {
+  outline: none;
+}
+
+.lead {
+  margin: 0 0 12px;
+}
+
+/* Phrases wrap as a whole. */
+.lead span,
+.note span {
+  display: inline-block;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.8em;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.field .aside {
+  color: var(--sumi-soft);
+  font-size: 14px;
+}
+
+.field .aside.error {
+  color: var(--shu-deep);
+  font-weight: 700;
+}
+
+.field > input,
+.field .row {
+  grid-column: 1 / -1;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border: 1.5px solid var(--rule);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 20px;
+}
+
+input::placeholder {
+  color: #857a70;
+  opacity: 1;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--shu);
+}
+
+select {
+  flex: 0 0 104px;
+  padding: 0 30px 0 14px;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23221a17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5'/%3E%3C/svg%3E") right 12px center no-repeat;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--sumi);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button.primary {
+  border-color: var(--shu);
+  background: var(--shu);
+  color: #fff;
+  font-size: 19px;
+}
+
+.button.primary:active {
+  background: var(--shu-deep);
+}
+
+.button.line {
+  border-color: var(--line);
+  background: var(--line);
+  color: #fff;
+  font-size: 20px;
+}
+
+.pair {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pair .button {
+  padding: 8px 2px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+/* Stands just below the card, in the strip that coveredArea() keeps free. */
+.peek {
+  position: fixed;
+  z-index: 2;
+  right: var(--covered-right, 0);
+  bottom: calc(var(--covered-bottom, 72px) - 60px);
+  left: 0;
+  width: max-content;
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 0 24px;
+  border: 1.5px solid var(--kin);
+  border-radius: 24px;
+  background: var(--washi);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--sumi);
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.note {
+  margin: 10px 0 0;
+  color: var(--sumi-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* While the keyboard is up only the two names stay, so the card above remains visible. */
+[data-typing='true'] .sheet h1,
+[data-typing='true'] .sheet .note,
+[data-typing='true'] .sheet .button {
+  display: none;
+}
+
+[data-typing='true'] .sheet {
+  padding-bottom: 4px;
+}
+
+.invite .open {
+  position: fixed;
+  z-index: 2;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 26px);
+  left: 0;
+  width: max-content;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #fff6e0;
+  font-size: min(28px, 6.8vw);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ripple {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ripple::before,
+.ripple::after {
+  content: '';
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  margin: -75px;
+  border: 2px solid #ffe7b0;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ripple 2.8s ease-out infinite;
+}
+
+.ripple::after {
+  animation-delay: 0.5s;
+}
+
+@keyframes ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.after {
+  position: fixed;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px max(16px, env(safe-area-inset-bottom));
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s ease, visibility 0s 0.6s;
+}
+
+[data-mode='after'] .after {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s ease;
+}
+
+.after .button {
+  padding: 8px 6px;
+  border-color: var(--washi);
+  background: transparent;
+  color: #fff;
+}
+
+.after .button.primary {
+  background: var(--washi);
+  color: var(--shu-deep);
+  font-size: 17px;
+}
+
+.after :focus-visible,
+.invite :focus-visible,
+.sound:focus-visible {
+  outline-color: #fff;
+}
+
+.sound {
+  position: fixed;
+  z-index: 3;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: calc(env(safe-area-inset-right) + 8px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(16 20 50 / 0.34);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* On the closed card it keeps clear of the cover. */
+[data-mode='received'] .sound {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom) + 34px);
+}
+
+.sound[aria-pressed='true'] .off,
+.sound[aria-pressed='false'] .on {
+  display: none;
+}
+
+.toast {
+  position: fixed;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top) + 16px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 6px;
+  background: var(--sumi);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.toast.shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Without WebGL the greeting still arrives, set in type. */
+.plain {
+  position: fixed;
+  inset: 24px 24px 120px;
+  display: flex;
+  gap: 1.2em;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+  border: 6px double var(--kin);
+  background: var(--washi);
+  font-family: var(--brush);
+  font-size: 20px;
+  writing-mode: vertical-rl;
+}
+
+.plain h1 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 400;
+}
+
+.plain p {
+  margin: 0;
+}
+
+.plain #plain-from {
+  align-self: flex-end;
+}
+
+@media (max-width: 359px) {
+  .sheet h1 {
+    font-size: 24px;
+  }
+
+  .pair .button {
+    font-size: 14px;
+  }
+
+  .links {
+    column-gap: 14px;
+    justify-content: flex-start;
+  }
+}
+
+/* Short phones and in-app browsers with tall toolbars. */
+@media (max-width: 899px) and (max-height: 620px) {
+  .sheet {
+    padding-top: 16px;
+  }
+
+  .sheet h1 {
+    font-size: 22px;
+  }
+
+  .field {
+    margin-bottom: 10px;
+  }
+
+  input,
+  select {
+    height: 48px;
+  }
+
+  .button {
+    min-height: 50px;
+  }
+
+  .note {
+    margin-top: 6px;
+  }
+}
+
+/* With room to the side the sheet stands beside the card instead of below it. */
+@media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
+  .sheet {
+    top: 50%;
+    right: max(4vw, 24px);
+    bottom: auto;
+    left: auto;
+    width: min(400px, 46vw);
+    max-height: calc(100% - 32px);
+    padding: 30px 28px 22px;
+    transform: translateY(calc(-50% - var(--keyboard, 0px) / 2));
+    animation: none;
+  }
+
+  .after {
+    right: max(4vw, 24px);
+    bottom: max(4vh, 16px);
+    left: auto;
+    flex-direction: column;
+    width: 220px;
+    padding: 0;
+  }
+}
+
+/* A phone held on its side. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .sheet {
+    max-height: calc(100% - 12px);
+    padding: 18px 24px 8px;
+  }
+
+  .sheet h1 {
+    margin-bottom: 2px;
+    font-size: 20px;
+  }
+
+  .lead {
+    margin-bottom: 8px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .field {
+    margin-bottom: 8px;
+  }
+
+  .button {
+    min-height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .ripple::before,
+  .ripple::after {
+    animation: none;
+  }
+
+  .ripple::before {
+    opacity: 0.8;
+    transform: none;
+  }
+}

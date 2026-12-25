@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>動く年賀状</title>
+    <meta name="description" content="タップすると、動く年賀状がひらきます。" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" id="sky" content="#101a4d" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Shown by LINE and other messengers under the link. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="動く年賀状" />
+    <meta property="og:title" content="あけましておめでとうございます" />
+    <meta property="og:description" content="タップすると、動く年賀状がひらきます。" />
+    <meta property="og:url" content="%VITE_SITE_URL%" />
+    <meta property="og:image" content="%VITE_SITE_URL%ogp.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="preload" href="./fonts/yuji/core.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body data-mode="loading">
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div id="veil" aria-hidden="true"></div>
+
+    <main id="main">
+      <p class="loading" id="loading" role="status">年賀状をご用意しています</p>
+
+      <form class="sheet" id="compose" novalidate hidden>
+        <h1 class="brush">年賀状をおくる</h1>
+        <div class="field">
+          <label for="to">お相手のお名前</label>
+          <span class="aside" id="to-help">空欄でも送れます</span>
+          <div class="row">
+            <input id="to" name="to" type="text" placeholder="例）ゆきこ" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-describedby="to-help" />
+            <select id="honorific" name="honorific" aria-label="敬称">
+              <option value="さん">さん</option>
+              <option value="様">様</option>
+              <option value="ちゃん">ちゃん</option>
+              <option value="くん">くん</option>
+              <option value="">なし</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="from">あなたのお名前</label>
+          <span class="aside error" id="from-error" role="alert"></span>
+          <input id="from" name="from" type="text" placeholder="例）みちこ" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="from-error" />
+        </div>
+        <button class="button primary" type="submit">年賀状をつくる</button>
+        <p class="note"><span>お名前はリンクの中にだけ入り、</span><span>サーバーには残りません。</span></p>
+      </form>
+
+      <section class="sheet" id="done" aria-labelledby="done-title" hidden>
+        <h1 class="brush" id="done-title" tabindex="-1">年賀状ができました</h1>
+        <p class="lead names" id="done-lead"></p>
+        <p class="lead" id="done-how"><span>リンクをコピーして、</span><span>LINEやメールに貼り付けてください。</span></p>
+        <a class="button line" id="send-line" href="https://line.me/R/share">LINEで送る</a>
+        <div class="pair">
+          <button class="button" type="button" id="send-app">ほかのアプリで送る</button>
+          <button class="button" type="button" id="copy">リンクをコピー</button>
+        </div>
+        <div class="links">
+          <button class="link" type="button" id="edit">お名前をなおす</button>
+          <button class="link" type="button" id="another">別の人にもつくる</button>
+        </div>
+      </section>
+      <button class="peek" type="button" id="preview" hidden>ひらいて見る</button>
+
+      <div class="invite" id="received" hidden>
+        <span class="ripple" id="ripple" aria-hidden="true"></span>
+        <button class="open brush" type="button" id="open">タップしてひらく</button>
+      </div>
+
+      <div class="after" id="after" hidden>
+        <button class="button" type="button" id="replay">もう一度見る</button>
+        <button class="button primary" type="button" id="reply">お返しを送る</button>
+        <button class="button primary" type="button" id="back">送る画面にもどる</button>
+      </div>
+
+      <button class="sound" type="button" id="sound" aria-pressed="true" aria-label="音を消す" hidden>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor" stroke="none" />
+          <path class="on" d="M15.2 9a4.2 4.2 0 0 1 0 6M17.8 6.6a7.6 7.6 0 0 1 0 10.8" />
+          <path class="off" d="M15.6 9.6l4.8 4.8M20.4 9.6l-4.8 4.8" />
+        </svg>
+      </button>
+
+      <article class="plain" id="plain" hidden>
+        <p id="plain-to"></p>
+        <h1>あけまして<br />おめでとう<br />ございます</h1>
+        <p>本年もどうぞ<br />よろしくお願いいたします</p>
+        <p id="plain-from"></p>
+      </article>
+
+      <p class="visually-hidden" id="spoken" aria-live="polite"></p>
+      <p class="toast" id="toast" role="status"></p>
+    </main>
+
+    <noscript>この年賀状を見るには、ブラウザの設定でJavaScriptを有効にしてください。</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

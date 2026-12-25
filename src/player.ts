@@ -8,7 +8,7 @@ const CLOSED = -1;
 /** Seconds of full frame rate after loading, enough to notice a slow phone before the show. */
 const WARM_SECONDS = 3.5;
 const MAX_STEP = 0.25;
-/** Further than this from the music, the picture jumps instead of catching up gently. */
+/** Further apart than this, picture and music jump together instead of catching up gently. */
 const LOST = 0.6;
 const DRAG_LIMIT = { x: 0.55, y: 0.16 };
 
@@ -116,6 +116,7 @@ export class Player {
       if (level !== null) {
         this.level = level;
         this.resize();
+        if (this.closed) this.world.expectLowQuality();
       }
     }
     this.draw(Math.min(MAX_STEP, elapsed));
@@ -125,12 +126,7 @@ export class Player {
     this.clock += step;
     if (!this.closed) {
       this.t += step;
-      const heard = this.soundtrack.position();
-      if (heard !== null) {
-        // The ear notices drift before the eye does, so the picture follows the music.
-        const behind = heard - this.t;
-        this.t += Math.abs(behind) > LOST ? behind : behind * 0.15;
-      }
+      this.followMusic(step);
       if (!this.ended && this.t >= CUE.end) {
         this.ended = true;
         this.onEnd();
@@ -140,6 +136,17 @@ export class Player {
     this.settleLook(step);
     this.world.update(this.t, this.clock, this.shown ?? this.insets, this.look);
     this.world.render();
+  }
+
+  /** The ear notices drift before the eye does, so the picture follows the music. It never runs backwards, though. */
+  private followMusic(step: number): void {
+    const heard = this.soundtrack.position();
+    if (heard === null) return;
+    const behind = heard - this.t;
+    if (behind > LOST) this.t = heard;
+    // The sound was held up, for example by a call: it joins in again where the picture is now.
+    else if (behind < -LOST) void this.soundtrack.play(() => this.t);
+    else this.t += Math.max(behind * 0.15, -step * 0.8);
   }
 
   private settleInsets(step: number): void {

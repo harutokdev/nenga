@@ -98,6 +98,8 @@ select {
   margin: 0;
   color: #fff6e0;
   letter-spacing: 0.08em;
+  text-align: center;
+  white-space: pre-line;
   animation: appear 0.8s 0.8s backwards;
 }
 

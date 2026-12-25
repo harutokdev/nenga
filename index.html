@@ -26,6 +26,15 @@
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" href="./fonts/yuji/core.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles.css" />
+    <script>
+      // The page arrived but its program did not: say so instead of waiting for ever.
+      addEventListener('error', function (event) {
+        if (event.target.tagName !== 'SCRIPT') return;
+        var loading = document.getElementById('loading');
+        loading.textContent = '読み込めませんでした。\nタップしてやり直してください。';
+        loading.addEventListener('click', function () { location.reload(); });
+      }, true);
+    </script>
   </head>
   <body data-mode="loading">
     <canvas id="stage" aria-hidden="true"></canvas>

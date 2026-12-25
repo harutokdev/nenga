@@ -1,4 +1,9 @@
 const FADE_SECONDS = 0.25;
+/** When the clock of the sound has not moved for this long it has stopped, whatever the browser says. */
+const STALL_MS = 250;
+
+/** For example during a phone call. The card goes on without music, and a later tap tries again. */
+const refused = (error: unknown): void => console.warn('Sound is not available right now', error);
 
 /** The music. It loads in the background and joins the picture wherever it is when ready. */
 export class Soundtrack {
@@ -9,6 +14,7 @@ export class Soundtrack {
   private fader: GainNode | null = null;
   private buffer: Promise<AudioBuffer | null> | null = null;
   private startedAt = 0;
+  private clock = { sound: -1, seen: 0 };
   private run = 0;
   private silent: boolean;
 
@@ -43,7 +49,7 @@ export class Soundtrack {
         this.volume.gain.value = this.silent ? 0 : 1;
         this.volume.connect(this.context.destination);
       }
-      void this.context.resume();
+      this.context.resume().catch(refused);
     } catch (error: unknown) {
       console.warn('Sound is not available here', error);
     }
@@ -57,7 +63,7 @@ export class Soundtrack {
     const { context, volume } = this;
     if (!context || !volume) return;
     // Waits for as long as the browser keeps the sound locked; a later tap may still unlock it.
-    const [buffer] = await Promise.all([this.buffer, context.resume()]);
+    const [buffer] = await Promise.all([this.buffer, context.resume().catch(refused)]);
     if (!buffer || run !== this.run) return;
     const offset = Math.max(0, position());
     if (offset >= buffer.duration) return;
@@ -84,9 +90,13 @@ export class Soundtrack {
     source.stop(context.currentTime + FADE_SECONDS);
   }
 
-  /** Seconds into the track, or null when nothing is playing. */
+  /** Seconds into the track, or null while nothing can be heard. */
   position(): number | null {
-    return this.source && this.context?.state === 'running' ? this.context.currentTime - this.startedAt : null;
+    const { context } = this;
+    if (!this.source || context?.state !== 'running') return null;
+    const now = performance.now();
+    if (context.currentTime !== this.clock.sound) this.clock = { sound: context.currentTime, seen: now };
+    return now - this.clock.seen < STALL_MS ? context.currentTime - this.startedAt : null;
   }
 
   get muted(): boolean {
@@ -99,11 +109,11 @@ export class Soundtrack {
   }
 
   pause(): void {
-    void this.context?.suspend();
+    this.context?.suspend().catch(refused);
   }
 
   resume(): void {
-    void this.context?.resume();
+    this.context?.resume().catch(refused);
   }
 
   /** The little bell on a sheep's collar. */

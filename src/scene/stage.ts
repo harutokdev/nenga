@@ -76,10 +76,15 @@ export class Stage {
   /** Missing on devices without the buffers it needs; the picture is then drawn straight to the screen. */
   private readonly finish: Finish | null;
   private lens = true;
+  private prepared = false;
   private frame = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+    // A phone that cannot run the 3D programs would show nothing at all. This way it gets the plain card instead.
+    this.renderer.debug.onShaderError = (gl, program) => {
+      throw new Error(`A 3D program does not run here: ${gl.getProgramInfoLog(program) ?? 'no details'}`);
+    };
     this.finish = Finish.create(this.renderer);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -114,11 +119,26 @@ export class Stage {
 
   resize(width: number, height: number, { pixelRatio, lens }: Quality): void {
     this.lens = lens;
+    if (!lens) this.prepareWithoutLens();
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
     this.finish?.resize(this.renderer.domElement.width, this.renderer.domElement.height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Without the lens other programs are needed. Compiled beforehand, they do not stop the show when the time comes. */
+  prepareWithoutLens(): void {
+    if (this.prepared) return;
+    this.prepared = true;
+    this.renderer.setRenderTarget(null);
+    this.renderer.compile(this.scene, this.camera);
+  }
+
+  /** Waits until everything asked for so far has really been drawn. Only then does a tap get its answer at once. */
+  catchUp(): void {
+    const gl = this.renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   render(softness: number, seed: number): void {

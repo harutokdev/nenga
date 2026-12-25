@@ -193,6 +193,11 @@ function showPlain(): void {
   go('after');
 }
 
+/** Sound may only begin with a tap, and browsers differ in which part of the tap they accept. */
+function allowSound(): void {
+  if (mode === 'playing' || mode === 'after') soundtrack.unlock();
+}
+
 function toggleSound(): void {
   soundtrack.muted = !soundtrack.muted;
   remember('muted', soundtrack.muted ? '1' : '');
@@ -295,10 +300,11 @@ function listen(): void {
   ui.back.addEventListener('click', leavePreview);
   ui.sound.addEventListener('click', toggleSound);
   addEventListener('popstate', followHistory);
-  // iPhones may not accept the tap on the card itself as leave to play sound, but they accept its click.
-  document.addEventListener('click', () => {
-    if (mode === 'playing' || mode === 'after') soundtrack.unlock();
-  });
+  // iPhones send a click only to elements that listen for it themselves, so the document would miss it.
+  for (const tapped of [ui.stage, ui.sound]) {
+    tapped.addEventListener('touchend', allowSound);
+    tapped.addEventListener('click', allowSound);
+  }
 
   addEventListener('resize', layout);
   window.visualViewport?.addEventListener('resize', layout);

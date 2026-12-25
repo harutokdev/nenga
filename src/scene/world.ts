@@ -302,6 +302,12 @@ export class World {
       this.render();
     }
     this.resize(width, height, quality);
+    this.stage.catchUp();
+  }
+
+  /** For phones that already struggle with the closed card: they may need the simplest picture during the show. */
+  expectLowQuality(): void {
+    this.stage.prepareWithoutLens();
   }
 
   /** Focus rides from the mountain to the sheep and opens up for the reading distance at the end. */

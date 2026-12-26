@@ -1,20 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { CARD, linkTo, SHOW, visit } from './pages.ts';
+import { CARD, linkTo, ready, SHOW, visit } from './pages.ts';
 
 const opener = /してひらく$/;
 
-test('one tap opens the card, and the answer starts with both names filled in', async ({ page }) => {
+test('one tap opens the card', async ({ page }) => {
   await visit(page, linkTo(CARD));
   await expect(page).toHaveTitle('年賀状がとどいています');
   await page.getByRole('button', { name: opener }).click();
   await page.getByRole('button', { name: 'お返しを送る' }).waitFor(SHOW);
   await expect(page.locator('#spoken')).toHaveText('ゆきこさんへ。あけましておめでとうございます。本年もどうぞよろしくお願いいたします。佐藤 美智子より');
   await expect(page.getByRole('button', { name: '送る画面にもどる' })).toBeHidden();
-
-  await page.getByRole('button', { name: 'お返しを送る' }).click();
-  await expect(page.getByLabel('お相手のお名前')).toHaveValue('佐藤 美智子');
-  await expect(page.getByLabel('あなたのお名前')).toHaveValue('ゆきこ');
-  expect(new URL(page.url()).hash).toBe('');
 });
 
 test('the card can be watched again', async ({ page }) => {
@@ -59,7 +54,9 @@ test('without 3D graphics the greeting still arrives', async ({ page }) => {
   await expect(page.locator('#plain-to')).toHaveText('ゆきこさん');
   await expect(page.locator('#plain-from')).toHaveText('佐藤 美智子');
   await page.getByRole('button', { name: 'お返しを送る' }).click();
-  await expect(page.getByRole('heading', { name: '年賀状をおくる' })).toBeVisible();
+  await page.waitForURL(/reply\.html$/);
+  await ready(page);
+  await expect(page.getByRole('heading', { name: 'お返しができました' })).toBeVisible();
   await expect(page.locator('#plain')).toBeHidden();
 });
 

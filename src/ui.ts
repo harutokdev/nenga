@@ -56,12 +56,8 @@ export function showMode(mode: Mode): void {
   ui.sound.hidden = mode === 'loading' || mode === 'compose' || mode === 'done';
 }
 
-const NIGHT = '#101a4d';
-const DAY = '#e03a1c';
-
-/** The browser's own bars follow the sky: indigo at night, vermilion after sunrise. */
-export function showSky(day: boolean): void {
-  const color = day ? DAY : NIGHT;
+/** The browser's own bars follow the sky. */
+export function showSky(color: string): void {
   if (ui.sky.content === color) return;
   ui.sky.content = color;
   document.documentElement.style.setProperty('--sky', color);
@@ -119,13 +115,25 @@ export function toast(message: string, milliseconds = 2600): void {
   toastTimer = window.setTimeout(() => ui.toast.classList.remove('shown'), milliseconds);
 }
 
-/** Close the curtain, change something behind it, open it again. */
-export async function behindVeil(change: () => void): Promise<void> {
+const VEIL_MS = 720;
+
+/** `color`: of the page that comes next, so that the change of page does not flash. */
+export async function lowerVeil(color = ''): Promise<void> {
+  ui.veil.style.background = color;
   ui.veil.classList.add('shut');
   // A second tap on the same button must not count.
   ui.main.inert = true;
-  await new Promise((resolve) => setTimeout(resolve, 720));
+  await new Promise((resolve) => setTimeout(resolve, VEIL_MS));
+}
+
+export function liftVeil(): void {
   ui.main.inert = false;
-  change();
   ui.veil.classList.remove('shut');
+}
+
+/** Close the curtain, change something behind it, open it again. */
+export async function behindVeil(change: () => void): Promise<void> {
+  await lowerVeil();
+  change();
+  liftVeil();
 }

@@ -13,6 +13,14 @@
   color-scheme: light;
 }
 
+/* The reply is set in the open air: a vermilion kite in a clear blue sky. */
+[data-edition='reply'] {
+  --shu: #cb2a17;
+  --shu-deep: #a51f0f;
+  --ai: #a9d8f2;
+  --on-sky: #14365f;
+}
+
 *,
 *::before,
 *::after {
@@ -96,7 +104,7 @@ select {
   display: grid;
   place-content: center;
   margin: 0;
-  color: #fff6e0;
+  color: var(--on-sky, #fff6e0);
   letter-spacing: 0.08em;
   text-align: center;
   white-space: pre-line;
@@ -422,6 +430,23 @@ select {
   background: var(--washi);
   color: var(--shu-deep);
   font-size: 17px;
+}
+
+[data-edition='reply'] .invite .open {
+  color: var(--on-sky);
+  text-shadow: 0 0 16px #fff, 0 0 8px #fff, 0 0 3px rgb(255 255 255 / 0.9);
+}
+
+[data-edition='reply'] .after .button {
+  border-color: var(--kin);
+  background: var(--washi);
+  color: var(--on-sky);
+}
+
+[data-edition='reply'] .after .button.primary {
+  border-color: var(--shu);
+  background: var(--shu);
+  color: #fff;
 }
 
 .after :focus-visible,

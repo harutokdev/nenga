@@ -30,7 +30,7 @@ const SURFACE_PAPER = 'rgb(0,238,0)';
 const SURFACE_FOIL = 'rgb(0,84,255)';
 
 /** Torn scraps of gold leaf (砂子). Before dawn the same scraps are the stars. */
-function scatterLeaf(
+export function scatterLeaf(
   color: CanvasRenderingContext2D,
   surface: CanvasRenderingContext2D,
   count: number,
@@ -64,7 +64,7 @@ function scatterLeaf(
   }
 }
 
-function blankPrint(width: number, height: number, fill: string): [CanvasRenderingContext2D, CanvasRenderingContext2D] {
+export function blankPrint(width: number, height: number, fill: string): [CanvasRenderingContext2D, CanvasRenderingContext2D] {
   const color = canvas2d(width, height);
   const surface = canvas2d(width, height);
   color.fillStyle = fill;

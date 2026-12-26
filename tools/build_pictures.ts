@@ -1,6 +1,6 @@
 /**
- * Renders the picture shown under the link in messengers and the home-screen icons from the
- * real 3D card. Start the development server first, then run:
+ * Renders the pictures shown under the links in messengers and the home-screen icons from the
+ * real 3D cards. Start the development server first, then run:
  *
  *   npm run pictures
  */
@@ -12,30 +12,32 @@ const OUT = new URL('../public/', import.meta.url);
 const GPU = ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'];
 
 interface Shot {
-  /** Point on the cover, measured from its centre, that ends up in the middle of the picture. */
-  at: [number, number];
+  /** Point in the scene that ends up in the middle of the picture. */
+  at: [number, number, number];
   /** Half of the visible height. */
   halfHeight: number;
-  /** Show the paper strip with 謹賀新年. */
-  strip: boolean;
+  /** Second at which wings, eyes and strip are caught. */
+  clock?: number;
+  /** The card's icon goes without the paper strip with 謹賀新年. */
+  withoutStrip?: boolean;
 }
 
-const LINK_PICTURE: Shot = { at: [0, 0.4], halfHeight: 1.3, strip: true };
-const ICON: Shot = { at: [0, -0.2], halfHeight: 0.66, strip: false };
+const LINK_PICTURE: Shot = { at: [0, 2.21, 1.33], halfHeight: 1.3 };
+const REPLY_PICTURE: Shot = { at: [0.02, 1.62, 1.6], halfHeight: 1.72, clock: 1.6 };
+const ICON: Shot = { at: [0, 1.61, 1.33], halfHeight: 0.66, withoutStrip: true };
 
 async function pose(page: Page, shot: Shot): Promise<void> {
-  await page.evaluate(({ at, halfHeight, strip }) => {
-    // The debugging handle exists on the development server only; see src/main.ts.
+  await page.evaluate(({ at, halfHeight, clock = 0, withoutStrip }) => {
+    // The debugging handle exists on the development server only; see src/app.ts.
     const { nenga } = window as any;
-    nenga.freeze(-1, 0);
+    nenga.freeze(-1, clock);
     const world = nenga.world();
-    world.label.mesh.parent.visible = strip;
+    if (withoutStrip) world.label.mesh.parent.visible = false;
     const { camera } = world.stage;
     const distance = halfHeight / Math.tan((15 * Math.PI) / 180);
-    const target = [at[0], 1.81 + at[1], 1.33] as const;
     camera.clearViewOffset();
-    camera.position.set(target[0], target[1] + distance * 0.05, target[2] + distance);
-    camera.lookAt(...target);
+    camera.position.set(at[0], at[1] + distance * 0.05, at[2] + distance);
+    camera.lookAt(...at);
     camera.near = Math.max(0.15, distance - 7);
     camera.far = distance + 30;
     camera.aspect = innerWidth / innerHeight;
@@ -103,8 +105,8 @@ async function capture(page: Page, width: number, height: number, type: 'image/j
   return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
 }
 
-async function open(page: Page): Promise<void> {
-  await page.goto(SERVER);
+async function open(page: Page, file = ''): Promise<void> {
+  await page.goto(SERVER + file);
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
   await page.addStyleTag({ content: 'main, #veil { display: none }' });
   await page.evaluate(() => (window as any).nenga.sharp());
@@ -117,6 +119,10 @@ try {
   await pose(wide, LINK_PICTURE);
   await sprinkle(wide);
   await writeFile(new URL('ogp.jpg', OUT), await capture(wide, 1200, 630, 'image/jpeg'));
+
+  await open(wide, 'reply.html');
+  await pose(wide, REPLY_PICTURE);
+  await writeFile(new URL('ogp-reply.jpg', OUT), await capture(wide, 1200, 630, 'image/jpeg'));
 
   const square = await browser.newPage({ viewport: { width: 384, height: 384 }, deviceScaleFactor: 2, locale: 'ja-JP' });
   await open(square);

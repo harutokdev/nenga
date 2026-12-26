@@ -2,6 +2,10 @@ export function shareMessage(url: string, from: string): string {
   return `あけましておめでとうございます。\n${from}より、動く年賀状をお送りします。\nタップするとひらきます。\n${url}`;
 }
 
+export function replyMessage(url: string, from: string): string {
+  return `年賀状をありがとうございます。\n${from}より、お返しの動くカードをお送りします。\nタップするとひらきます。\n${url}`;
+}
+
 /** Opens LINE's "send to" screen. https://developers.line.biz/en/docs/line-login/using-line-url-scheme/ */
 export const lineShareUrl = (text: string): string => `https://line.me/R/share?text=${encodeURIComponent(text)}`;
 

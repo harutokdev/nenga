@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { linkTo, SHOW, visit } from './pages.ts';
+import { linkTo, REPLY_PAGE, SHOW, visit } from './pages.ts';
 
 const LONG = 'コーネリアス・スミス・ジョーンズ';
 
@@ -26,9 +26,14 @@ async function expectTidy(page: Page): Promise<void> {
   expect(problems).toEqual([]);
 }
 
-test('every screen fits, even with the longest names', async ({ page }, info) => {
+const PAGES = [
+  { what: 'card', file: '', make: '年賀状をつくる' },
+  { what: 'reply', file: REPLY_PAGE, make: 'お返しをつくる' },
+];
+
+for (const { what, file, make } of PAGES) test(`every screen of the ${what} fits, even with the longest names`, async ({ page }, info) => {
   const shot = (name: string): Promise<unknown> => page.screenshot({ path: info.outputPath(`${name}.png`) });
-  await visit(page);
+  await visit(page, `./${file}`);
   await page.waitForTimeout(700);
   await expectTidy(page);
   await shot('compose');
@@ -36,14 +41,14 @@ test('every screen fits, even with the longest names', async ({ page }, info) =>
   await page.getByLabel('あなたのお名前').fill(LONG);
   await expectTidy(page);
   await page.getByLabel('あなたのお名前').blur();
-  await page.getByRole('button', { name: '年賀状をつくる' }).click();
+  await page.getByRole('button', { name: make }).click();
   await page.waitForTimeout(700);
   await expectTidy(page);
   await shot('done');
 
-  await visit(page, linkTo({ to: LONG, honorific: '様', from: LONG }));
-  await page.reload();
-  await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
+  // Another part after the # alone would not load the page again.
+  await page.goto('about:blank');
+  await visit(page, linkTo({ to: LONG, honorific: '様', from: LONG }, file));
   await page.waitForTimeout(900);
   await expectTidy(page);
   await shot('received');

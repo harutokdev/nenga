@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-edition="{{edition}}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>動く年賀状</title>
-    <meta name="description" content="タップすると、動く年賀状がひらきます。" />
+    <title>{{siteName}}</title>
+    <meta name="description" content="{{linkText}}" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" id="sky" content="#101a4d" />
+    <meta name="theme-color" id="sky" content="{{sky}}" />
     <meta name="format-detection" content="telephone=no" />
 
     <!-- Shown by LINE and other messengers under the link. -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="動く年賀状" />
-    <meta property="og:title" content="あけましておめでとうございます" />
-    <meta property="og:description" content="タップすると、動く年賀状がひらきます。" />
-    <meta property="og:url" content="%VITE_SITE_URL%" />
-    <meta property="og:image" content="%VITE_SITE_URL%ogp.jpg" />
+    <meta property="og:site_name" content="{{siteName}}" />
+    <meta property="og:title" content="{{linkTitle}}" />
+    <meta property="og:description" content="{{linkText}}" />
+    <meta property="og:url" content="%VITE_SITE_URL%{{page}}" />
+    <meta property="og:image" content="%VITE_SITE_URL%{{linkPicture}}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="ja_JP" />
@@ -41,10 +41,10 @@
     <div id="veil" aria-hidden="true"></div>
 
     <main id="main">
-      <p class="loading" id="loading" role="status">年賀状をご用意しています</p>
+      <p class="loading" id="loading" role="status">{{loading}}</p>
 
       <form class="sheet" id="compose" novalidate hidden>
-        <h1 class="brush">年賀状をおくる</h1>
+        <h1 class="brush">{{write}}</h1>
         <div class="field">
           <label for="to">お相手のお名前</label>
           <span class="aside" id="to-help">空欄でも送れます</span>
@@ -64,12 +64,12 @@
           <span class="aside error" id="from-error" role="alert"></span>
           <input id="from" name="from" type="text" placeholder="例）みちこ" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="from-error" />
         </div>
-        <button class="button primary" type="submit">年賀状をつくる</button>
+        <button class="button primary" type="submit">{{make}}</button>
         <p class="note"><span>お名前はリンクの中にだけ入り、</span><span>サーバーには残りません。</span></p>
       </form>
 
       <section class="sheet" id="done" aria-labelledby="done-title" hidden>
-        <h1 class="brush" id="done-title" tabindex="-1">年賀状ができました</h1>
+        <h1 class="brush" id="done-title" tabindex="-1">{{made}}</h1>
         <p class="lead names" id="done-lead"></p>
         <p class="lead" id="done-how"><span>リンクをコピーして、</span><span>LINEやメールに貼り付けてください。</span></p>
         <a class="button line" id="send-line" href="https://line.me/R/share">LINEで送る</a>
@@ -86,7 +86,7 @@
 
       <div class="invite" id="received" hidden>
         <span class="ripple" id="ripple" aria-hidden="true"></span>
-        <button class="open brush" type="button" id="open">タップしてひらく</button>
+        <button class="open brush" type="button" id="open">{{open}}</button>
       </div>
 
       <div class="after" id="after" hidden>
@@ -105,8 +105,8 @@
 
       <article class="plain" id="plain" hidden>
         <p id="plain-to"></p>
-        <h1>あけまして<br />おめでとう<br />ございます</h1>
-        <p>本年もどうぞ<br />よろしくお願いいたします</p>
+        <h1>{{greeting}}</h1>
+        <p>{{wish}}</p>
         <p id="plain-from"></p>
       </article>
 
@@ -114,7 +114,7 @@
       <p class="toast" id="toast" role="status"></p>
     </main>
 
-    <noscript>この年賀状を見るには、ブラウザの設定でJavaScriptを有効にしてください。</noscript>
-    <script type="module" src="/src/main.ts"></script>
+    <noscript>{{noScript}}</noscript>
+    <script type="module" src="{{script}}"></script>
   </body>
 </html>

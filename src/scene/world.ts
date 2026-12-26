@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import type { Quality } from '../lib/quality.ts';
 import { bump, clamp01, easeInOut, easeOut, lerp, smooth, span, spring } from '../lib/math.ts';
 import { nameColumns, Writing, type Column } from './calligraphy.ts';
-import { applyPose, CameraPath, mixPose, resolveShot, type AimedShot, type Insets, type Pose, type View } from './camera.ts';
+import { CameraPath, type AimedShot, type Insets } from './camera.ts';
 import { Card, CARD } from './card.ts';
 import { BEAT, CUE } from './cues.ts';
 import { Daybreak } from './daybreak.ts';
@@ -14,45 +13,34 @@ import { PALETTE } from './palette.ts';
 import { dawn, foil, paper } from './paper.ts';
 import { hopAt, Sheep } from './sheep.ts';
 import { roundedRect, sheet } from './shapes.ts';
-import { Stage } from './stage.ts';
-
-export interface Names {
-  /** Already carries its honorific, e.g. "ゆきこさん". */
-  to: string;
-  from: string;
-}
+import { Show, type Names, type NameSpot } from './show.ts';
 
 /** Top of Mt. Fuji on its sheet. */
 const SUMMIT = new THREE.Vector3(0, 1.26, 0.86);
 
 /** Centre of the closed card, standing upright before it is opened. */
 const COVER_CENTER = new THREE.Vector3(0, CARD.height / 2 + 0.06, 1.33);
-const CLOSE_UP: Record<'to' | 'from', AimedShot> = {
+const CLOSE_UPS: Record<NameSpot, AimedShot> = {
   to: { target: [0, COVER_CENTER.y + 0.9, COVER_CENTER.z], azimuth: 0, elevation: 0.04, halfWidth: 0.7, halfHeight: 0.8 },
   from: { target: [0, COVER_CENTER.y - 1.0, COVER_CENTER.z], azimuth: 0, elevation: 0.1, halfWidth: 0.7, halfHeight: 0.78 },
 };
 
-/** From this free height on, the letters are large enough and the camera leans in less. */
-const ROOMY_HEIGHT = 420;
-const MOST_ROOM = 1.75;
-
-function closeUp(spot: 'to' | 'from', view: View): Pose {
-  const free = view.height - view.insets.top - view.insets.bottom;
-  const room = Math.min(MOST_ROOM, Math.max(1, free / ROOMY_HEIGHT));
-  const shot = CLOSE_UP[spot];
-  return resolveShot({ ...shot, halfWidth: shot.halfWidth * room, halfHeight: shot.halfHeight * room }, view);
-}
-
 const COVER_SCALE = 420;
 const PAGE_SCALE = 620;
 
-export class World {
-  readonly stage: Stage;
+const NIGHT = '#101a4d';
+const DAY = '#e03a1c';
+
+export class World extends Show {
+  readonly moments = CUE;
+  protected readonly closeUps = CLOSE_UPS;
+  protected readonly homeward = 7.6;
+  protected readonly samples = [CUE.opened, CUE.flash, CUE.ramHop, CUE.end];
   private readonly card: Card;
   private readonly land: Landscape;
   private readonly sun: Honeycomb;
-  private readonly ram: Sheep;
-  private readonly lamb: Sheep;
+  protected readonly ram: Sheep;
+  protected readonly lamb: Sheep;
   private readonly knot = new Mizuhiki();
   private readonly cranes: Array<{ crane: Crane; path: FlightPath; curve: THREE.CatmullRomCurve3 }> = [];
   private readonly petals = new Confetti('petal', 74, 3);
@@ -62,19 +50,12 @@ export class World {
   private readonly message = new Writing(2.14, 1.6, PAGE_SCALE, PALETTE.sumi);
   private readonly daybreak = new Daybreak();
   private readonly seal = new Writing(0.2, 0.2, 640, '#cf2410');
-  private readonly path: CameraPath;
-  private size = { width: 1, height: 1 };
-  private quality: Quality = { pixelRatio: 1, lens: true };
-  private readonly lean = { to: 0, from: 0 };
-  private readonly pokes = { ram: -9, lamb: -9 };
-  private readonly ray = new THREE.Raycaster();
-  /** Which name is being typed. */
-  attention: 'to' | 'from' | null = null;
+  protected readonly path: CameraPath;
   private readonly focus = new THREE.Vector3();
   private readonly sight = new THREE.Vector3();
 
   constructor(canvas: HTMLCanvasElement) {
-    this.stage = new Stage(canvas);
+    super(canvas);
     this.land = buildLandscape();
     this.sun = new Honeycomb({ radius: [0.42, 0.42, 0.42], color: '#fb3a14', deep: '#7c0b05', sheets: 72, rows: 28, emissive: '#2a0500', nightLift: 0.85, glowShare: 0.25 });
     this.ram = new Sheep({ wool: '#ffffff', woolDeep: '#bdb4c6', face: PALETTE.hada, horns: true });
@@ -136,14 +117,12 @@ export class World {
     }
   }
 
-  /** Names on the closed card. Cheap enough to follow every keystroke. */
   writeCover({ to, from }: Names): void {
     const c = COVER_SCALE;
     this.label.write(nameColumns({ text: to ? `${to}へ` : '謹賀新年', size: 0.225 * c, x: 0.25 * c, y: 0.66 * c, align: 'center', max: 1.22 * c, tracking: 1.05 }, 0.42 * c));
     this.signature.write(from ? nameColumns({ text: from, size: 0.175 * c, x: 0.2 * c, y: 0.44 * c, align: 'center', max: 0.82 * c, tracking: 1.06 }, 0.36 * c) : []);
   }
 
-  /** The greeting inside. */
   writeMessage({ to, from }: Names): void {
     const p = PAGE_SCALE;
     const at = (t: number): number => (t - CUE.message) / (CUE.seal - CUE.message);
@@ -163,13 +142,6 @@ export class World {
     this.seal.stamp('未');
   }
 
-  resize(width: number, height: number, quality: Quality): void {
-    this.size = { width, height };
-    this.quality = quality;
-    this.stage.resize(width, height, quality);
-  }
-
-  /** Put everything where it belongs `t` seconds after the tap; t <= 0 is the closed card. */
   update(t: number, clock: number, insets: Insets, sway = { x: 0, y: 0 }): void {
     dawn.uClock.value = clock;
     this.poseCard(t, clock);
@@ -192,23 +164,8 @@ export class World {
     this.seal.mesh.position.set(-0.945, 1.99, 0.007 + (1 - stamp) * 0.2);
     this.seal.mesh.scale.setScalar(1 + (1 - easeOut(stamp)) * 1.2);
 
-    const view = { ...this.size, insets: this.roomFor(insets, t) };
-    let pose = this.path.at(t, view);
-    if (t <= 0) {
-      // Before the tap the camera leans in to whichever name is being written.
-      for (const spot of ['to', 'from'] as const) {
-        this.lean[spot] += ((this.attention === spot ? 1 : 0) - this.lean[spot]) * 0.12;
-        if (this.lean[spot] > 0.002) pose = mixPose(pose, closeUp(spot, view), smooth(this.lean[spot]));
-      }
-    }
-    applyPose(this.stage.camera, pose, view, sway);
+    this.moveCamera(t, insets, sway);
     this.pullFocus(t);
-  }
-
-  /** The journey fills the whole screen; room for the buttons is only made as the camera settles. */
-  private roomFor({ top, right, bottom, left }: Insets, t: number): Insets {
-    const k = 1 - smooth(span(t, 0, 1.6)) * (1 - smooth(span(t, 7.6, CUE.settled)));
-    return { top: top * k, right: right * k, bottom: bottom * k, left: left * k };
   }
 
   private poseCard(t: number, clock: number): void {
@@ -275,39 +232,15 @@ export class World {
     });
   }
 
-  /** Where the knot is on screen, in CSS pixels. */
-  knotOnScreen(): { x: number; y: number } {
+  /** The knot of the cord. */
+  tapSpot(): { x: number; y: number } {
     const p = this.sight.copy(COVER_CENTER).add(KNOT_CENTER).project(this.stage.camera);
     return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
   }
 
-  /** Tapping a sheep makes it hop. Returns the one that was hit. */
-  poke(x: number, y: number, clock: number): 'ram' | 'lamb' | null {
-    this.ray.setFromCamera(new THREE.Vector2((x / this.size.width) * 2 - 1, 1 - (y / this.size.height) * 2), this.stage.camera);
-    const near = (sheep: Sheep): number => this.ray.ray.distanceToPoint(sheep.wool.mesh.getWorldPosition(this.focus)) / sheep.root.scale.x;
-    const [ram, lamb] = [near(this.ram), near(this.lamb)];
-    const hit = Math.min(ram, lamb) > 0.5 ? null : lamb < ram ? 'lamb' : 'ram';
-    if (hit) this.pokes[hit] = clock + 0.06;
-    return hit;
-  }
-
-  /** Draw a few moments once at postage-stamp size, so nothing has to be compiled mid-show. */
-  warmUp(): void {
-    const { quality } = this;
-    const { width, height } = this.size;
-    const none = { top: 0, right: 0, bottom: 0, left: 0 };
-    this.resize(64, 112, { pixelRatio: 1, lens: true });
-    for (const t of [CUE.opened, CUE.flash, CUE.ramHop, CUE.end]) {
-      this.update(t, 0, none);
-      this.render();
-    }
-    this.resize(width, height, quality);
-    this.stage.catchUp();
-  }
-
-  /** For phones that already struggle with the closed card: they may need the simplest picture during the show. */
-  expectLowQuality(): void {
-    this.stage.prepareWithoutLens();
+  /** Indigo at night, vermilion after sunrise. */
+  skyAt(t: number): string {
+    return t > (CUE.daybreak + CUE.day) / 2 ? DAY : NIGHT;
   }
 
   /** Focus rides from the mountain to the sheep and opens up for the reading distance at the end. */
@@ -317,9 +250,5 @@ export class World {
     const distance = this.focus.sub(this.stage.camera.position).dot(this.stage.camera.getWorldDirection(this.sight));
     const amount = smooth(span(t, CUE.opened, CUE.sunrise + 0.8)) * (1 - smooth(span(t, 8.7, CUE.settled - 0.2)));
     dawn.uFocus.value.set(distance, lerp(0.35, 0.45, near), lerp(2.3, 2.9, near), amount);
-  }
-
-  render(): void {
-    this.stage.render(dawn.uFocus.value.w, dawn.uClock.value);
   }
 }

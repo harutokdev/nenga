@@ -1,8 +1,7 @@
 import { qualityFor, QualityGovernor } from './lib/quality.ts';
 import type { Soundtrack } from './lib/soundtrack.ts';
 import type { Insets } from './scene/camera.ts';
-import { CUE } from './scene/cues.ts';
-import type { World } from './scene/world.ts';
+import type { Show } from './scene/show.ts';
 
 const CLOSED = -1;
 /** Seconds of full frame rate after loading, enough to notice a slow phone before the show. */
@@ -29,7 +28,7 @@ export class Player {
   onTap: (x: number, y: number) => void = () => undefined;
   insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
-  private readonly world: World;
+  private readonly show: Show;
   private readonly soundtrack: Soundtrack;
   private readonly canvas: HTMLCanvasElement;
   private governor: QualityGovernor | null = new QualityGovernor();
@@ -46,8 +45,8 @@ export class Player {
   private readonly aim = { x: 0, y: 0 };
   private tilt: { x: number; y: number } | null = null;
 
-  constructor(world: World, soundtrack: Soundtrack, canvas: HTMLCanvasElement) {
-    this.world = world;
+  constructor(show: Show, soundtrack: Soundtrack, canvas: HTMLCanvasElement) {
+    this.show = show;
     this.soundtrack = soundtrack;
     this.canvas = canvas;
     this.listen();
@@ -81,9 +80,9 @@ export class Player {
     return this.clock;
   }
 
-  /** True once daylight has filled the picture. */
-  get day(): boolean {
-    return this.t > (CUE.daybreak + CUE.day) / 2;
+  /** Colour for the browser's own bars. */
+  get sky(): string {
+    return this.show.skyAt(this.t);
   }
 
   /** Always draw at full resolution, however slowly; used for stills and tests. */
@@ -99,16 +98,16 @@ export class Player {
     this.t = t;
     this.clock = clock;
     this.shown = { ...this.insets };
-    this.world.update(t, clock, this.shown, { x: 0, y: 0 });
-    this.world.render();
+    this.show.update(t, clock, this.shown, { x: 0, y: 0 });
+    this.show.render();
   }
 
   private readonly frame = (now: number): void => {
     if (this.frozen) return;
     requestAnimationFrame(this.frame);
     const elapsed = (now - this.last) / 1000;
-    const calm = (this.closed && this.clock > WARM_SECONDS) || this.t > CUE.outro;
-    this.skip = calm && !this.skip && this.world.attention === null && !this.drag;
+    const calm = (this.closed && this.clock > WARM_SECONDS) || this.t > this.show.moments.outro;
+    this.skip = calm && !this.skip && this.show.attention === null && !this.drag;
     if (this.skip) return;
     this.last = now;
     if (!calm) {
@@ -116,7 +115,7 @@ export class Player {
       if (level !== null) {
         this.level = level;
         this.resize();
-        if (this.closed) this.world.expectLowQuality();
+        if (this.closed) this.show.expectLowQuality();
       }
     }
     this.draw(Math.min(MAX_STEP, elapsed));
@@ -127,15 +126,15 @@ export class Player {
     if (!this.closed) {
       this.t += step;
       this.followMusic(step);
-      if (!this.ended && this.t >= CUE.end) {
+      if (!this.ended && this.t >= this.show.moments.end) {
         this.ended = true;
         this.onEnd();
       }
     }
     this.settleInsets(step);
     this.settleLook(step);
-    this.world.update(this.t, this.clock, this.shown ?? this.insets, this.look);
-    this.world.render();
+    this.show.update(this.t, this.clock, this.shown ?? this.insets, this.look);
+    this.show.render();
   }
 
   /** The ear notices drift before the eye does, so the picture follows the music. It never runs backwards, though. */
@@ -177,7 +176,7 @@ export class Player {
 
   private resize(): void {
     const { clientWidth: width, clientHeight: height } = this.canvas;
-    if (width > 0 && height > 0) this.world.resize(width, height, qualityFor(width, height, devicePixelRatio, this.level));
+    if (width > 0 && height > 0) this.show.resize(width, height, qualityFor(width, height, devicePixelRatio, this.level));
   }
 
   private listen(): void {

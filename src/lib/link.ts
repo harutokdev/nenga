@@ -55,3 +55,18 @@ export function readCard(url: URL): CardNames | null {
   const code = url.hash.slice(1);
   return code ? decodeCard(code) : null;
 }
+
+/** Marks names that are handed from one page to the other and not sent to anybody. No card's code has a dot. */
+const DRAFT = 'write.';
+
+export function draftUrl(page: string, card: CardNames): string {
+  const url = new URL(page);
+  url.search = '';
+  url.hash = DRAFT + encodeCard(card);
+  return url.href;
+}
+
+export function readDraft(url: URL): CardNames | null {
+  const code = url.hash.slice(1);
+  return code.startsWith(DRAFT) ? decodeCard(code.slice(DRAFT.length)) : null;
+}

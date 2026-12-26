@@ -7,8 +7,22 @@ import { groundPattern } from './prints.ts';
 
 const SHADOW_SIZE = 2048;
 
+/** The room in which the paper stands. */
+export interface StageLook {
+  /** Backdrop by day and before dawn. */
+  ground: THREE.ColorRepresentation;
+  night: THREE.ColorRepresentation;
+  /** Painted shadow of the standing card on the backdrop, 0..1. */
+  cardShade: number;
+  /** What the ground throws back: into the foil, and softly onto everything from below. */
+  reflection: THREE.ColorRepresentation;
+  bounce: THREE.ColorRepresentation;
+}
+
+const NEW_YEAR: StageLook = { ground: PALETTE.shu, night: '#22327c', cardShade: 0.42, reflection: '#8a3a26', bounce: '#ecc4b4' };
+
 /** Soft boxes seen only in reflections, so the foil has something to shine with. */
-function studioReflections(renderer: THREE.WebGLRenderer): THREE.Texture {
+function studioReflections(renderer: THREE.WebGLRenderer, below: THREE.ColorRepresentation): THREE.Texture {
   const room = new THREE.Scene();
   room.background = new THREE.Color('#6b625c');
   const panel = (color: THREE.ColorRepresentation, power: number, w: number, h: number, at: THREE.Vector3Tuple): void => {
@@ -22,7 +36,7 @@ function studioReflections(renderer: THREE.WebGLRenderer): THREE.Texture {
   panel('#fff0dc', 5, 1.6, 6, [5.2, 1.2, 1.6]);
   panel('#fff4ec', 2.2, 7, 2.2, [0, 0.4, 7]);
   panel('#ffffff', 3.2, 3, 1.4, [1.4, 5.4, -2]);
-  panel('#8a3a26', 1, 14, 14, [0, -4.5, 0]);
+  panel(below, 1, 14, 14, [0, -4.5, 0]);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const target = pmrem.fromScene(room, 0.025);
   pmrem.dispose();
@@ -36,7 +50,7 @@ function studioReflections(renderer: THREE.WebGLRenderer): THREE.Texture {
 }
 
 /** Seamless paper backdrop: a floor that curves up into a wall. */
-function backdrop(): THREE.Mesh {
+function backdrop({ ground, night, cardShade }: StageLook): THREE.Mesh {
   const profile: Array<[number, number]> = [[16, -0.021], [-1.6, -0.021]];
   const radius = 3.2;
   for (let i = 1; i <= 16; i++) {
@@ -63,7 +77,7 @@ function backdrop(): THREE.Mesh {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(index);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, paper({ color: PALETTE.shu, night: '#22327c', nightLift: 0.34, relief: 0.2, map: groundPattern(), cardShade: 0.42 }));
+  const m = new THREE.Mesh(g, paper({ color: ground, night, nightLift: 0.34, relief: 0.2, map: groundPattern(), cardShade }));
   m.receiveShadow = true;
   return m;
 }
@@ -79,7 +93,7 @@ export class Stage {
   private prepared = false;
   private frame = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, look: StageLook = NEW_YEAR) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
     // A phone that cannot run the 3D programs would show nothing at all. This way it gets the plain card instead.
     this.renderer.debug.onShaderError = (gl, program) => {
@@ -91,7 +105,7 @@ export class Stage {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
 
-    this.scene.environment = studioReflections(this.renderer);
+    this.scene.environment = studioReflections(this.renderer, look.reflection);
     this.scene.environmentIntensity = 0.62;
     this.scene.background = new THREE.Color('#0d1338');
 
@@ -111,10 +125,10 @@ export class Stage {
     this.key.shadow.bias = -0.0006;
     this.key.shadow.normalBias = 0.012;
 
-    const fill = new THREE.HemisphereLight('#ffffff', '#ecc4b4', 1.0);
+    const fill = new THREE.HemisphereLight('#ffffff', look.bounce, 1.0);
     const rim = new THREE.DirectionalLight('#ffd7a6', 0.9);
     rim.position.set(3.4, 4.2, -4.5);
-    this.scene.add(this.key, this.key.target, fill, rim, backdrop());
+    this.scene.add(this.key, this.key.target, fill, rim, backdrop(look));
   }
 
   resize(width: number, height: number, { pixelRatio, lens }: Quality): void {

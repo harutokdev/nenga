@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardUrl, decodeCard, encodeCard, readCard } from '../../src/lib/link.ts';
+import { cardUrl, decodeCard, draftUrl, encodeCard, readCard, readDraft } from '../../src/lib/link.ts';
 
 const card = { to: 'ゆきこ', honorific: 'さん', from: 'みちこ' } as const;
 
@@ -43,4 +43,22 @@ test('the card travels in the fragment, which never reaches a server', () => {
   assert.ok(url.startsWith('https://example.github.io/nenga/#'));
   assert.deepEqual(readCard(new URL(url)), card);
   assert.equal(readCard(new URL('https://example.github.io/nenga/')), null);
+});
+
+test('names handed to the reply page are a draft there, not a card that somebody sent', () => {
+  const url = new URL(draftUrl('https://example.github.io/nenga/reply.html?utm=1', card));
+  assert.equal(url.pathname, '/nenga/reply.html');
+  assert.equal(url.search, '');
+  assert.deepEqual(readDraft(url), card);
+  assert.equal(readCard(url), null);
+});
+
+test('a sent card is not a draft, and a damaged draft is none', () => {
+  assert.equal(readDraft(new URL(cardUrl('https://example.github.io/nenga/reply.html', card))), null);
+  assert.equal(readDraft(new URL(draftUrl('https://example.github.io/nenga/reply.html', card).slice(0, -2))), null);
+});
+
+test('a draft may still lack the name of its writer', () => {
+  const nameless = { to: 'みちこ', honorific: 'さん', from: '' } as const;
+  assert.deepEqual(readDraft(new URL(draftUrl('https://example.github.io/nenga/reply.html', nameless))), nameless);
 });

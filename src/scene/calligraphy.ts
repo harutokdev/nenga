@@ -155,7 +155,7 @@ void main() {
 
 /** Brush writing on a transparent plane that can be written stroke by stroke. */
 export class Writing {
-  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly texture: THREE.CanvasTexture;
 

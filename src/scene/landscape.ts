@@ -25,7 +25,7 @@ export interface Blossoms {
   setBloom: (k: number) => void;
 }
 
-function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, z = 0): THREE.Mesh {
+export function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, z = 0): THREE.Mesh {
   const m = new THREE.Mesh(geometry, material);
   m.position.z = z;
   m.castShadow = true;
@@ -34,7 +34,7 @@ function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, z = 0): 
 }
 
 /** A coloured sheet with a slightly larger gold sheet behind it, so every edge ends in a gold line. */
-function gilded(shape: THREE.Shape | THREE.Shape[], front: THREE.Material, gold: THREE.Material, outset = 0.011, curveSegments = 14): THREE.Group {
+export function gilded(shape: THREE.Shape | THREE.Shape[], front: THREE.Material, gold: THREE.Material, outset = 0.011, curveSegments = 14): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(sheet(shape, { thickness: 0.008, bevel: 0.002, outset, curveSegments }), gold));
   g.add(mesh(sheet(shape, { thickness: 0.018, bevel: 0.004, curveSegments }), front, 0.008));
@@ -46,7 +46,7 @@ const CARD_HALF = 1.13;
 const FUJI_HEIGHT = 1.24;
 const fujiHalfWidth = (y: number): number => 0.098 + 1.2 * (1 - y / FUJI_HEIGHT) ** 1.62 * 1.1;
 
-function fuji(gold: THREE.Material): THREE.Group {
+export function fuji(gold: THREE.Material): THREE.Group {
   const right: Array<[number, number]> = [];
   for (let i = 0; i <= 26; i++) {
     const y = FUJI_HEIGHT * (i / 26);
@@ -77,7 +77,7 @@ function fuji(gold: THREE.Material): THREE.Group {
 }
 
 /** Genji clouds: bars with round ends, overlapped into one bank. */
-function cloud(bars: Array<[number, number, number, number]>, material: THREE.Material, thickness = 0.016): THREE.Mesh {
+export function cloud(bars: Array<[number, number, number, number]>, material: THREE.Material, thickness = 0.016): THREE.Mesh {
   return mesh(merge(bars.map(([x0, x1, y, h]) => sheet(pill(x0, x1, y, h), { thickness, bevel: 0.005, curveSegments: 18 }))), material);
 }
 
@@ -244,7 +244,7 @@ function hill(gold: THREE.Material): THREE.Group {
 }
 
 /** Fukujusō, the yellow New Year flower, tucked at the front of the hill. */
-function adonis(x: number, z: number, size: number): THREE.Group {
+export function adonis(x: number, z: number, size: number): THREE.Group {
   const g = new THREE.Group();
   const petal = sheet(oval(0, 0.56, 0.2, 0.46), { thickness: 0.05, bevel: 0.02, curveSegments: 8, bevelSegments: 1 });
   const yellow = paper({ color: '#ffd23f', bottom: '#f3a21c', gradient: [0.1, 0.8] });

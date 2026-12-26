@@ -133,14 +133,14 @@ export class CameraPath {
 export const mixPose = (a: Pose, b: Pose, k: number): Pose => a.map((v, i) => lerp(v, b[i]!, k)) as Pose;
 
 /** Put the camera in place; the subject is centred in the part of the screen not covered by controls. */
-export function applyPose(camera: THREE.PerspectiveCamera, pose: Pose, view: View, sway: { x: number; y: number }): void {
+export function applyPose(camera: THREE.PerspectiveCamera, pose: Pose, view: View, sway: { x: number; y: number }, inFront = 7): void {
   const [x, y, z, azimuth, elevation, logDistance] = pose;
   const distance = Math.exp(logDistance);
   const { back } = axes(azimuth + sway.x, Math.max(0.015, elevation + sway.y));
   camera.fov = FOV;
   camera.position.set(x, y, z).addScaledVector(back, distance);
   camera.lookAt(x, y, z);
-  camera.near = Math.max(0.15, distance - 7);
+  camera.near = Math.max(0.15, distance - inFront);
   camera.far = distance + 30;
   const { top, right, bottom, left } = view.insets;
   camera.setViewOffset(view.width, view.height, (right - left) / 2, (bottom - top) / 2, view.width, view.height);

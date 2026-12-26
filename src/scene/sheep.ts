@@ -121,6 +121,8 @@ export class Sheep {
   private readonly eyes: THREE.Mesh[] = [];
   private readonly lids: THREE.Mesh[] = [];
   private readonly forelock: Honeycomb;
+  /** The bell on the collar; a string can be tied to it. */
+  readonly bell = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 18), foil('#f0bd5a', 0.24, 0.2));
 
   constructor(look: SheepLook) {
     this.wool = new Honeycomb({ radius: [0.43, 0.37, 0.4], color: look.wool, deep: look.woolDeep, sheets: 60, rows: 22 });
@@ -173,7 +175,7 @@ export class Sheep {
     const g = new THREE.Group();
     const cord = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.016, 10, 40, Math.PI), paper({ color: PALETTE.shu, roughness: 0.6 }));
     cord.rotation.set(-0.5, 0, Math.PI);
-    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 18), foil('#f0bd5a', 0.24, 0.2));
+    const { bell } = this;
     bell.position.set(0, -0.17, 0.085);
     const slit = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.008, 0.02), new THREE.MeshBasicMaterial({ color: '#4a2a12' }));
     slit.position.set(0, -0.187, 0.125);

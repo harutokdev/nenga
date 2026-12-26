@@ -1,0 +1,13 @@
+{
+  "name": "動く年賀状",
+  "short_name": "年賀状",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#101a4d",
+  "theme_color": "#101a4d",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}

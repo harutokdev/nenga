@@ -52,16 +52,14 @@ test('whoever was addressed as お母さん writes a name first', async ({ page 
   await expect(page.getByLabel('あなたのお名前')).toHaveValue('');
 });
 
-test('back leads from the finished answer to the names, and then to the card it answers', async ({ page }) => {
+test('back leads from the finished answer to the choices at the end of the card it answers', async ({ page }) => {
   await answer(page, CARD);
   await expect(page.getByRole('heading', { name: 'お返しができました' })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByLabel('お相手のお名前')).toHaveValue('佐藤 美智子');
-  await expect(page.getByLabel('あなたのお名前')).toHaveValue('ゆきこ');
   await page.goBack();
   await expect(page).toHaveTitle('年賀状がとどいています');
   await expect(page.locator('#veil')).not.toHaveClass(/shut/);
   await expect(page.locator('main')).not.toHaveAttribute('inert');
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'after');
 });
 
 test('the answer takes about ten seconds', async ({ page }) => {

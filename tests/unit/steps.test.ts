@@ -6,7 +6,7 @@ import { readStep, stateOf } from '../../src/lib/steps.ts';
 const card: CardNames = { to: 'ゆきこ', honorific: 'さん', from: '佐藤 美智子' };
 
 test('a step survives being stored in the browser history', () => {
-  for (const name of ['done', 'preview'] as const) {
+  for (const name of ['done', 'preview', 'edit', 'another', 'seen'] as const) {
     assert.deepEqual(readStep(structuredClone(stateOf({ name, card }))), { name, card });
   }
 });

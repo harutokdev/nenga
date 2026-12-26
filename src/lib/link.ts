@@ -26,7 +26,7 @@ export function encodeCard(card: CardNames): string {
 
 /** Returns null for anything that is not a complete, undamaged card. */
 export function decodeCard(code: string): CardNames | null {
-  if (code.length > MAX_CODE_LENGTH || !/^[A-Za-z0-9_-]{6,}$/.test(code)) return null;
+  if (code.length > MAX_CODE_LENGTH || !/^[A-Za-z0-9_-]{5,}$/.test(code)) return null;
   const body = code.slice(0, -2);
   if (checkOf(body) !== code.slice(-2)) return null;
   try {
@@ -61,7 +61,8 @@ const DRAFT = 'write.';
 
 export function draftUrl(page: string, card: CardNames): string {
   const url = new URL(page);
-  url.search = '';
+  // A page that hands over to its own twin has to load again, which a new `#` alone does not bring about.
+  url.search = 'write';
   url.hash = DRAFT + encodeCard(card);
   return url.href;
 }

@@ -16,6 +16,8 @@ export interface Texts {
   write: string;
   make: string;
   made: string;
+  /** On the finished card: on to somebody else. */
+  another: string;
   open: string;
   /** Lines of the greeting for phones that cannot draw the card. */
   greeting: string;
@@ -36,6 +38,7 @@ export const CARD_TEXTS: Texts = {
   write: '年賀状をおくる',
   make: '年賀状をつくる',
   made: '年賀状ができました',
+  another: 'ほかの人にも送る',
   open: 'タップしてひらく',
   greeting: 'あけまして<br />おめでとう<br />ございます',
   wish: '本年もどうぞ<br />よろしくお願いいたします',
@@ -55,6 +58,7 @@ export const REPLY_TEXTS: Texts = {
   write: 'お返しをおくる',
   make: 'お返しをつくる',
   made: 'お返しができました',
+  another: 'ほかの人に年賀状を送る',
   open: 'タップしてひらく',
   greeting: '年賀状を<br />ありがとう<br />ございます',
   wish: '本年もどうぞ<br />よろしくお願いいたします',

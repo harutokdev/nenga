@@ -1,19 +1,22 @@
 import { ensureGlyphs } from './lib/fonts.ts';
 import { cardUrl, decodeCard, draftUrl, encodeCard, readCard, readDraft } from './lib/link.ts';
 import { recall, remember } from './lib/memory.ts';
-import { addressee, cleanName, hasHonorific, HONORIFICS, replyTo, type CardNames, type Honorific } from './lib/names.ts';
+import { addressee, cleanName, hasHonorific, HONORIFICS, nextCard, replyTo, type CardNames, type Honorific } from './lib/names.ts';
 import { canShare, copyText, lineShareUrl, shareToApp } from './lib/share.ts';
 import { Soundtrack } from './lib/soundtrack.ts';
-import { readStep, stateOf } from './lib/steps.ts';
+import { readStep, stateOf, type Step } from './lib/steps.ts';
 import { Player } from './player.ts';
 import type { Names, Show } from './scene/show.ts';
-import type { Texts } from './texts.ts';
+import { CARD_TEXTS, type Texts } from './texts.ts';
 import { behindVeil, coveredArea, keyboardHeight, liftVeil, lowerVeil, setPhrases, showMode, showSky, toast, ui, type Mode } from './ui.ts';
 
 const TYPING_PAUSE_MS = 90;
 const CHIME = { ram: 2340, lamb: 3050 } as const;
 /** Losing the graphics twice within this time means the phone cannot hold the 3D card. */
 const RETRY_AFTER_MS = 30_000;
+
+/** The same form serves three purposes, and says which one: the first card, a correction, or the next card. */
+type Purpose = 'first' | Extract<Step['name'], 'edit' | 'another'>;
 
 /** What makes one page differ from the other. */
 export interface Edition {
@@ -43,9 +46,10 @@ const onPhone = matchMedia('(pointer: coarse)').matches;
 let soundtrack: Soundtrack;
 
 let mode: Mode = 'loading';
-/** Set when the phone dropped the page after a card was finished, for example while LINE was open. */
-const returning = received || handedOver ? null : readStep(history.state);
-let card: CardNames = received ?? handedOver ?? returning?.card ?? takeDraft() ?? { to: '', honorific: 'さん', from: cleanName(recall('from')) };
+/** Set when this page was left and is loaded again: by "back", or because the phone dropped it while LINE was open. */
+const returning = handedOver ? null : readStep(history.state);
+let card: CardNames = received ?? handedOver ?? takeDraft() ?? returning?.card ?? nextCard(cleanName(recall('from')));
+let purpose: Purpose = 'first';
 let show: Show | null = null;
 let player: Player | null = null;
 
@@ -119,13 +123,27 @@ function setFromError(message: string): void {
   else ui.from.removeAttribute('aria-invalid');
 }
 
-function compose(c: CardNames): void {
+function compose(c: CardNames, why: Purpose): void {
   card = c;
+  purpose = why;
   fillForm(c);
+  setFromError('');
+  const { write, make } = edition.texts;
+  ui.composeTitle.textContent = { first: write, edit: 'おなまえをなおす', another: 'つぎの年賀状をおくる' }[why];
+  ui.make.textContent = why === 'edit' ? 'このお名前にする' : make;
+  ui.note.hidden = why !== 'first';
+  ui.cancel.hidden = why === 'first';
+  ui.compose.dataset.purpose = why;
   player?.close();
   void refreshCover(c);
-  document.title = edition.texts.write;
+  document.title = write;
   go('compose');
+}
+
+/** From the finished card back to the form. The finished one stays a step behind until the new one is made. */
+function composeAgain(c: CardNames, why: 'edit' | 'another'): void {
+  history.pushState(stateOf({ name: why, card: c }), '');
+  compose(c, why);
 }
 
 function finishCard(event: SubmitEvent): void {
@@ -144,12 +162,16 @@ function finishCard(event: SubmitEvent): void {
 }
 
 function finish(made: CardNames): void {
-  history.pushState(stateOf({ name: 'done', card: made }), '');
+  const state = stateOf({ name: 'done', card: made });
+  if (purpose === 'first') history.pushState(state, '');
+  // Takes the place of the finished card before it, so that "back" never leads to outdated names.
+  else rewindHistory(() => history.replaceState(state, ''));
   showDone(made);
   ui.doneTitle.focus({ preventScroll: true });
 }
 
 function showDone(made: CardNames): void {
+  clearTimeout(typingTimer);
   card = made;
   ui.sendLine.href = lineShareUrl(messageText());
   const { to, from } = namesOf(made);
@@ -174,8 +196,7 @@ function openCard(): void {
   // A card opened from a link can be answered; one's own card leads back to sending it.
   const own = mode === 'done';
   if (own) history.pushState(stateOf({ name: 'preview', card }), '');
-  ui.reply.hidden = own || !edition.answer;
-  ui.back.hidden = !own;
+  offerChoices(own);
   if (!show || !player) {
     showPlain();
     return;
@@ -186,7 +207,30 @@ function openCard(): void {
   else start.play();
 }
 
+/** The buttons at the end of a card. */
+function offerChoices(own: boolean): void {
+  ui.reply.hidden = own || !edition.answer;
+  ui.onward.hidden = own;
+  ui.back.hidden = !own;
+}
+
+function noteAsSeen(): void {
+  if (received) history.replaceState(stateOf({ name: 'seen', card: received }), '');
+}
+
+/** Coming back to a card that was already watched: straight to the choices at its end. */
+function showSeen(): void {
+  offerChoices(false);
+  if (!player) {
+    showPlain();
+    return;
+  }
+  player.rest();
+  go('after');
+}
+
 function greetingComplete(): void {
+  noteAsSeen();
   ui.spoken.textContent = edition.spoken(namesOf(card));
   go('after');
 }
@@ -199,17 +243,25 @@ function replay(): void {
   void behindVeil(() => again.play(lessMotion ? scene.moments.settled : 0));
 }
 
-/** Answers are written on a page of their own, which already knows both names. */
-async function reply(): Promise<void> {
-  const { answer } = edition;
-  if (!answer) return;
+/** On to the page on which `names` are written; it starts with what is already known of them. */
+async function writeOn({ sky, page }: Texts, names: CardNames): Promise<void> {
   soundtrack.stop();
-  await lowerVeil(answer.sky);
-  location.assign(draftUrl(new URL(answer.page, location.href).href, replyTo(card)));
+  await lowerVeil(sky);
+  location.assign(draftUrl(new URL(page || './', location.href).href, names));
+}
+
+function reply(): void {
+  if (edition.answer) void writeOn(edition.answer, replyTo(card));
+}
+
+/** Whoever has received a card may want to send one, too. */
+function sendOnward(): void {
+  void writeOn(CARD_TEXTS, nextCard(cleanName(recall('from')) || replyTo(card).from));
 }
 
 /** The greeting as plain type, for browsers that cannot draw the card. */
 function showPlain(): void {
+  noteAsSeen();
   const { to, from } = namesOf(card);
   ui.plainTo.textContent = to;
   ui.plainFrom.textContent = from;
@@ -236,24 +288,30 @@ function showSound(): void {
 
 // ---- the phone's back button ------------------------------------------------------------
 
-let ignoreNextStep = false;
+let onceRewound: (() => void) | null = null;
 
 /** Our own buttons change the screen themselves; the history only has to follow. */
-function rewindHistory(): void {
-  ignoreNextStep = true;
+function rewindHistory(then = (): void => undefined): void {
+  onceRewound = then;
   history.back();
 }
 
 function followHistory({ state }: PopStateEvent): void {
-  if (ignoreNextStep) {
-    ignoreNextStep = false;
+  if (onceRewound) {
+    const then = onceRewound;
+    onceRewound = null;
+    then();
     return;
   }
   const step = readStep(state);
-  if (!step) compose(card);
-  else if (step.name === 'preview') rewindHistory();
+  if (!step) compose(card, 'first');
+  // "Forward" to something that was given up or is finished by now.
+  else if (step.name !== 'done') rewindHistory();
   else if (mode === 'playing' || mode === 'after') void behindVeil(closePreview);
-  else showDone(step.card);
+  else {
+    showDone(step.card);
+    void refreshAll(step.card);
+  }
 }
 
 function closePreview(): void {
@@ -262,16 +320,15 @@ function closePreview(): void {
   go('done');
 }
 
-function editNames(): void {
-  compose(card);
-  rewindHistory();
-}
-
 function writeAnother(): void {
+  // An answer goes to the one who sent the card; everybody else gets a New Year card.
+  if (edition.texts.edition === 'reply') {
+    void writeOn(CARD_TEXTS, nextCard(card.from));
+    return;
+  }
+  composeAgain(nextCard(card.from), 'another');
   // The keyboard only opens for a focus that happens during the tap itself.
-  compose({ to: '', honorific: 'さん', from: card.from });
   ui.to.focus();
-  rewindHistory();
 }
 
 function leavePreview(): void {
@@ -317,11 +374,13 @@ function listen(): void {
   ui.sendApp.addEventListener('click', () => void sendToApp());
   ui.copy.addEventListener('click', () => void copyLink());
   ui.preview.addEventListener('click', openCard);
-  ui.edit.addEventListener('click', editNames);
+  ui.edit.addEventListener('click', () => composeAgain(card, 'edit'));
   ui.another.addEventListener('click', writeAnother);
   ui.open.addEventListener('click', openCard);
   ui.replay.addEventListener('click', replay);
-  ui.reply.addEventListener('click', () => void reply());
+  ui.reply.addEventListener('click', reply);
+  ui.onward.addEventListener('click', sendOnward);
+  ui.cancel.addEventListener('click', () => history.back());
   ui.back.addEventListener('click', leavePreview);
   ui.sound.addEventListener('click', toggleSound);
   addEventListener('popstate', followHistory);
@@ -390,6 +449,22 @@ function graphicsLost(): void {
   if (mode === 'playing' || mode === 'after') showPlain();
 }
 
+function showFirstScreen(): void {
+  if (received) {
+    if (returning?.name === 'seen') showSeen();
+    else go('received');
+  } else if (returning?.name === 'edit' || returning?.name === 'another') compose(card, returning.name);
+  else if (returning) {
+    if (returning.name === 'preview') rewindHistory();
+    showDone(card);
+  } else if (handedOver && card.to && card.from) {
+    // With both names known there is nothing left to write, only to check.
+    history.replaceState(stateOf({ name: 'done', card }), '');
+    showDone(card);
+    ui.doneTitle.focus({ preventScroll: true });
+  } else compose(card, 'first');
+}
+
 async function start(): Promise<void> {
   listen();
   showSound();
@@ -412,16 +487,7 @@ async function start(): Promise<void> {
   } catch (error: unknown) {
     withoutShow(error);
   }
-  if (received) go('received');
-  else if (returning) {
-    if (returning.name === 'preview') rewindHistory();
-    fillForm(card);
-    showDone(card);
-  } else {
-    compose(card);
-    // With both names known there is nothing left to write, only to check.
-    if (handedOver && card.to && card.from) finish(card);
-  }
+  showFirstScreen();
   player?.start();
   followPicture();
   document.documentElement.dataset.ready = '1';

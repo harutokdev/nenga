@@ -326,11 +326,27 @@ select {
   text-align: center;
 }
 
+/* Takes the place of the note, at the same height. */
+.link.cancel {
+  display: block;
+  margin: 4px auto 0;
+  padding: 0 24px;
+}
+
 /* While the keyboard is up only the two names stay, so the card above remains visible. */
 [data-typing='true'] .sheet h1,
 [data-typing='true'] .sheet .note,
+[data-typing='true'] .sheet .cancel,
 [data-typing='true'] .sheet .button {
   display: none;
+}
+
+/* The next card starts with the keyboard up, so its title has to be seen beside it. */
+@media (min-height: 621px) {
+  [data-typing='true'] .sheet[data-purpose='another'] h1 {
+    display: block;
+    font-size: 20px;
+  }
 }
 
 [data-typing='true'] .sheet {
@@ -406,6 +422,7 @@ select {
   bottom: 0;
   left: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 10px 16px max(16px, env(safe-area-inset-bottom));
   opacity: 0;
@@ -420,7 +437,10 @@ select {
 }
 
 .after .button {
+  flex: 1 1 auto;
+  width: auto;
   padding: 8px 6px;
+  white-space: nowrap;
   border-color: var(--washi);
   background: transparent;
   color: #fff;
@@ -544,7 +564,8 @@ select {
     font-size: 24px;
   }
 
-  .pair .button {
+  .pair .button,
+  .links .link {
     font-size: 14px;
   }
 
@@ -600,7 +621,7 @@ select {
     right: max(4vw, 24px);
     bottom: max(4vh, 16px);
     left: auto;
-    flex-direction: column;
+    flex-flow: column;
     width: 220px;
     padding: 0;
   }

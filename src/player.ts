@@ -66,6 +66,12 @@ export class Player {
     void this.soundtrack.play(() => this.t);
   }
 
+  /** The card as it stands when everything is over, for a reader who comes back to it. */
+  rest(): void {
+    this.t = this.show.moments.outro;
+    this.ended = true;
+  }
+
   close(): void {
     this.t = CLOSED;
     this.ended = false;

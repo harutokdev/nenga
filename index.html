@@ -44,7 +44,7 @@
       <p class="loading" id="loading" role="status">{{loading}}</p>
 
       <form class="sheet" id="compose" novalidate hidden>
-        <h1 class="brush">{{write}}</h1>
+        <h1 class="brush" id="compose-title">{{write}}</h1>
         <div class="field">
           <label for="to">お相手のお名前</label>
           <span class="aside" id="to-help">空欄でも送れます</span>
@@ -64,8 +64,9 @@
           <span class="aside error" id="from-error" role="alert"></span>
           <input id="from" name="from" type="text" placeholder="例）みちこ" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="from-error" />
         </div>
-        <button class="button primary" type="submit">{{make}}</button>
-        <p class="note"><span>お名前はリンクの中にだけ入り、</span><span>サーバーには残りません。</span></p>
+        <button class="button primary" type="submit" id="make">{{make}}</button>
+        <p class="note" id="note"><span>お名前はリンクの中にだけ入り、</span><span>サーバーには残りません。</span></p>
+        <button class="link cancel" type="button" id="cancel" hidden>もどる</button>
       </form>
 
       <section class="sheet" id="done" aria-labelledby="done-title" hidden>
@@ -79,7 +80,7 @@
         </div>
         <div class="links">
           <button class="link" type="button" id="edit">お名前をなおす</button>
-          <button class="link" type="button" id="another">別の人にもつくる</button>
+          <button class="link" type="button" id="another">{{another}}</button>
         </div>
       </section>
       <button class="peek" type="button" id="preview" hidden>ひらいて見る</button>
@@ -93,6 +94,7 @@
         <button class="button" type="button" id="replay">もう一度見る</button>
         <button class="button primary" type="button" id="reply">お返しを送る</button>
         <button class="button primary" type="button" id="back">送る画面にもどる</button>
+        <button class="button" type="button" id="onward">ほかの人に年賀状を送る</button>
       </div>
 
       <button class="sound" type="button" id="sound" aria-pressed="true" aria-label="音を消す" hidden>

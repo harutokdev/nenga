@@ -48,7 +48,7 @@ test('the card travels in the fragment, which never reaches a server', () => {
 test('names handed to the reply page are a draft there, not a card that somebody sent', () => {
   const url = new URL(draftUrl('https://example.github.io/nenga/reply.html?utm=1', card));
   assert.equal(url.pathname, '/nenga/reply.html');
-  assert.equal(url.search, '');
+  assert.equal(url.search, '?write', 'another address, so that the browser loads the page even from its own twin');
   assert.deepEqual(readDraft(url), card);
   assert.equal(readCard(url), null);
 });
@@ -61,4 +61,6 @@ test('a sent card is not a draft, and a damaged draft is none', () => {
 test('a draft may still lack the name of its writer', () => {
   const nameless = { to: 'みちこ', honorific: 'さん', from: '' } as const;
   assert.deepEqual(readDraft(new URL(draftUrl('https://example.github.io/nenga/reply.html', nameless))), nameless);
+  const blank = { to: '', honorific: 'さん', from: '' } as const;
+  assert.deepEqual(readDraft(new URL(draftUrl('https://example.github.io/nenga/', blank))), blank);
 });

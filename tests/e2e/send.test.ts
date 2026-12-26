@@ -55,7 +55,7 @@ test('the own name is remembered for the next card', async ({ page }) => {
   await page.getByLabel('あなたのお名前').fill('みちこ');
   await page.getByLabel('あなたのお名前').blur();
   await page.getByRole('button', { name: '年賀状をつくる' }).click();
-  await page.getByRole('button', { name: '別の人にもつくる' }).click();
+  await page.getByRole('button', { name: 'ほかの人にも送る' }).click();
   await expect(page.getByLabel('お相手のお名前')).toHaveValue('');
   await expect(page.getByLabel('お相手のお名前')).toBeFocused();
   await visit(page);

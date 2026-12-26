@@ -45,6 +45,10 @@ for (const { what, file, make } of PAGES) test(`every screen of the ${what} fits
   await page.waitForTimeout(700);
   await expectTidy(page);
   await shot('done');
+  await page.locator('#edit').click();
+  await page.waitForTimeout(700);
+  await expectTidy(page);
+  await shot('edit');
 
   // Another part after the # alone would not load the page again.
   await page.goto('about:blank');

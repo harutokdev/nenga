@@ -89,6 +89,9 @@ export function addressee(name: string, honorific: Honorific): string {
   return honorific === '様' && name.includes(' ') ? `${name} ${honorific}` : `${name}${honorific}`;
 }
 
+/** The form for a card to somebody else. `signature` is how the writer signed before, if known. */
+export const nextCard = (signature: string): CardNames => ({ to: '', honorific: 'さん', from: signature });
+
 /** The form a receiver starts from when sending a card back. */
 export function replyTo(card: CardNames): CardNames {
   return {
